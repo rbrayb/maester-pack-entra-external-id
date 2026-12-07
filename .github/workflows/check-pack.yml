@@ -61,3 +61,70 @@ jobs:
           $results | Format-Table Id, Result, ReasonCode -AutoSize | Out-String -Width 200
           $broken = @($results | Where-Object ReasonCode -In 'InvalidMetadata', 'InvalidReturn', 'InvalidConfiguration', 'InvalidInstanceId', 'InstanceSourceFailed')
           if ($broken) { throw "The engine could not run $($broken.Count) test(s): $($broken.Id -join ', ')" }
+
+      - name: Check CIAM verdicts offline
+        shell: pwsh
+        run: |
+          Import-Module Maester
+          if (-not (Get-Command Test-MtPack -ErrorAction SilentlyContinue)) { return }
+          . ./helpers/Test-CiamDefaultUserPermission.ps1
+          . ./tests/Test.MP.CIAM.1001.ps1
+          . ./tests/Test.MP.CIAM.1002.ps1
+          . ./tests/Test.MP.CIAM.1003.ps1
+
+          function Invoke-MtGraphRequest {
+            param($RelativeUri, $Select)
+            if ($RelativeUri -eq 'organization') {
+              if ($script:tenantType -eq 'ReadError') { throw 'Graph access denied' }
+              return @{ tenantType = $script:tenantType }
+            }
+            if ($RelativeUri -ne 'policies/authorizationPolicy') { throw "Unexpected endpoint: $RelativeUri" }
+            $script:policyReads++
+            if ($script:permissionValue -is [string] -and $script:permissionValue -eq 'ReadError') { throw 'Graph access denied' }
+            return @{ defaultUserRolePermissions = @{ $script:permission = $script:permissionValue } }
+          }
+          function Add-MtTestResultDetail {
+            param($Result, $SkippedBecause)
+            if ($SkippedBecause) { throw "Skipped:$SkippedBecause" }
+          }
+
+          $checks = @(
+            @{ Run = { Test-CiamApplicationRegistration }; Permission = 'allowedToCreateApps' }
+            @{ Run = { Test-CiamSecurityGroupCreation }; Permission = 'allowedToCreateSecurityGroups' }
+            @{ Run = { Test-CiamTenantCreation }; Permission = 'allowedToCreateTenants' }
+          )
+          foreach ($check in $checks) {
+            $script:permission = $check.Permission
+            $script:tenantType = 'CIAM'
+            foreach ($value in @($false, $true)) {
+              $script:permissionValue = $value
+              $actual = @(& $check.Run)
+              if ($actual.Count -ne 1 -or $actual[0] -isnot [bool] -or $actual[0] -ne (-not $value)) {
+                throw "Incorrect verdict for $($check.Permission) = $value"
+              }
+            }
+            foreach ($tenantType in @('AAD', 'AAD B2C', 'UnknownFutureType')) {
+              $script:tenantType = $tenantType
+              $script:policyReads = 0
+              $message = $null
+              try { & $check.Run } catch { $message = $_.Exception.Message }
+              if ($message -ne 'Skipped:NotApplicable' -or $script:policyReads -ne 0) {
+                throw "Expected a skip without a policy read for $tenantType"
+              }
+            }
+            foreach ($case in @(
+              @{ TenantType = 'CIAM'; Value = $null; Error = '*did not return a Boolean*' }
+              @{ TenantType = 'CIAM'; Value = 'false'; Error = '*did not return a Boolean*' }
+              @{ TenantType = 'CIAM'; Value = 0; Error = '*did not return a Boolean*' }
+              @{ TenantType = ''; Value = $false; Error = '*single organization with a tenantType*' }
+              @{ TenantType = 'ReadError'; Value = $false; Error = '*Graph access denied*' }
+              @{ TenantType = 'CIAM'; Value = 'ReadError'; Error = '*Graph access denied*' }
+            )) {
+              $script:tenantType = $case.TenantType
+              $script:permissionValue = $case.Value
+              $message = $null
+              try { & $check.Run } catch { $message = $_.Exception.Message }
+              if ($message -notlike $case.Error) { throw "Expected $($case.Error), got '$message'" }
+            }
+          }
+          Write-Output 'All three CIAM checks passed offline verdict, applicability, and error assertions.'
