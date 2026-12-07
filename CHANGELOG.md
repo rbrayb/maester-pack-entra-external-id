@@ -2,6 +2,11 @@
 
 Every release of the pack, newest first. Install-MtPack shows the version; Update-MtPack moves to a newer one.
 
+## Unreleased
+
+- Replace the synthetic demo suite with three read-only Entra External ID (CIAM) authorization checks.
+- Add explicit tenant applicability, strict Graph response validation, and CIAM permissions and remediation guidance.
+
 ## 1.1.0
 
 - MP.DEMO.1008's report, now **Demo pack insights**, shows what the results cannot instead of listing the checks
