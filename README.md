@@ -47,35 +47,24 @@ Change a setting in your `maester-config.json`:
 }
 ```
 
-## Make your own pack from this one
+## Develop and validate the pack
 
-1. Press **Use this template** on GitHub (or clone this repository) to make a repository of your own, under the
-   GitHub user or organisation that will publish the pack.
-2. In your copy, run the setup function with your pack's ID, code and name:
+Replace the demo checks with real Entra External ID security checks before using this pack to assess a tenant.
+Keep demo examples only while they are useful during development, and update the manifest's `Uses` declarations
+as the checks change. Keep the pack's GUID and code stable across versions.
 
-   ```powershell
-   . ./tools/Initialize-MtPackFromDemo.ps1
-   Initialize-MtPackFromDemo -Id contoso.google-workspace -Code CNT -Name 'Contoso Google Workspace checks'
-   ```
+From the pack folder, validate its contents and run its tests:
 
-   It renames the pack, its tests (`MP.CNT.1001` and so on), its service and its functions, gives it a new GUID
-   and points the links at your repository.
-3. Replace the made-up tests with your own. Keep the ones whose pattern you need (a family, a setting, a
-   connector, a long-running test) and delete the rest.
-4. Optionally add a banner image and set `Banner` in the manifest. See
-   [Banner image](https://maester.dev/docs/next/packs/writing-a-pack#banner-image).
-5. Check the pack and run its tests from the folder:
+```powershell
+Test-MtPack .
+Invoke-MtTest -Path .
+```
 
-   ```powershell
-   Test-MtPack .
-   Invoke-MtTest -Path .
-   ```
-
-6. Delete the `tools` folder and push. Others install it with `Install-MtPack <owner>/<repository>`.
-7. Choose how new versions reach people: see [Versions and releases](#versions-and-releases).
-
-To start from an empty pack instead, run `New-MtPack`. The full guide is
-[Writing a pack](https://maester.dev/docs/next/packs/writing-a-pack).
+`Test-MtPack` scans local files, including Visual Studio's `.vs` folder even though Git ignores it. If `.vs`
+contains locked or binary files, validate a clean copy of the pack without that folder instead. Tests requiring
+a service are skipped when it is not connected; validate real checks with the appropriate connections as well.
+See [Writing a pack](https://maester.dev/docs/next/packs/writing-a-pack) and
+[Versions and releases](#versions-and-releases).
 
 ## Learn how to write the tests
 
@@ -185,7 +174,7 @@ This repository tracks its default branch: `PACK_RELEASES` is not set, so the tw
 | `tests/` | The suite: `suite.json`, and one `Test.<ID>.ps1` and `Test.<ID>.md` per test |
 | `helpers/` | Functions the tests call: the connector's settings, and the data and HTML of the report |
 | `connector/` | `Connect-`, `Test-` and `Disconnect-EeidSample` for the made-up service |
+| `assets/EEID-banner.png` | The pack's banner image |
 | `assets/insights-report.html` | The page of MP.EEID.1008's report, with sample data so you can open it in a browser |
 | `assets/chart.js/` | Chart.js 4.5.1 and its MIT licence, put inline in the report |
 | `docs/report-ideas.md` | An optional guide: what a pack's report can show, and which chart library to use. A pack does not need a report |
-| `tools/` | `Initialize-MtPackFromDemo`, which turns a copy into your own pack; delete the folder afterwards. The pack never loads it |
