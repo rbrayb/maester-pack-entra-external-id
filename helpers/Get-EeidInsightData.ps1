@@ -1,7 +1,7 @@
-function Get-DemoInsightData {
+function Get-EeidInsightData {
     <#
     .SYNOPSIS
-    Returns the made-up data that the MP.DEMO.1008 report draws its charts from.
+    Returns the made-up data that the MP.EEID.1008 report draws its charts from.
 
     .DESCRIPTION
     A report shows what the results cannot: how much there is, how it is spread, how it changes over time and

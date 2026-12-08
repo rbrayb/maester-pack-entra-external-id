@@ -4,7 +4,7 @@ in `maester-config.json`:
 ```json
 {
   "TestSettings": [
-    { "Id": "MP.DEMO.1002", "Parameters": { "MinimumScore": 70 } }
+    { "Id": "MP.EEID.1002", "Parameters": { "MinimumScore": 70 } }
   ]
 }
 ```

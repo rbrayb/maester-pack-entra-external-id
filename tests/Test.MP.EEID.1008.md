@@ -10,7 +10,7 @@ A demo long-running test, showing what a pack that runs a tool for a long time s
   and a ranked list, each with a note on when to use it. The data is made up. A report is optional: a pack does
   not have to include one.
 
-It runs with `Invoke-Maester -Pack DEMO`, or with `-IncludeLongRunning`. Set its `ItemMilliseconds` parameter
+It runs with `Invoke-Maester -Pack EEID`, or with `-IncludeLongRunning`. Set its `ItemMilliseconds` parameter
 in `maester-config.json` to make it quicker or slower.
 
 <!--- Results --->

@@ -1,4 +1,4 @@
-function Get-DemoSampleSetting {
+function Get-EeidSampleSetting {
     <#
     .SYNOPSIS
     Returns the settings the demo sample service was connected with.
@@ -7,6 +7,6 @@ function Get-DemoSampleSetting {
     [OutputType([hashtable])]
     param()
 
-    $state = Get-MtConnectionState -Service DEMO.Sample
+    $state = Get-MtConnectionState -Service EEID.Sample
     if ($state) { $state.Settings } else { $null }
 }

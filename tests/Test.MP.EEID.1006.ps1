@@ -1,23 +1,23 @@
-function Test-DemoSampleMfaRequired {
+function Test-EeidSampleMfaRequired {
     <#
     .SYNOPSIS
-    Checks that the demo sample service requires MFA. Needs Connect-Maester -Service DEMO.Sample.
+    Checks that the demo sample service requires MFA. Needs Connect-Maester -Service EEID.Sample.
     #>
     [MaesterTest(
-        Id           = 'MP.DEMO.1006',
+        Id           = 'MP.EEID.1006',
         Title        = 'Demo: the sample service requires MFA',
         Severity     = 'High',
         Product      = 'Demo sample service',
         Feature      = 'authentication',
         Area         = 'authentication',
         ResourceType = 'Tenant',
-        Service      = 'DEMO.Sample'
+        Service      = 'EEID.Sample'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
-    $settings = Get-DemoSampleSetting
+    $settings = Get-EeidSampleSetting
     $passed = [bool]$settings.MfaRequired
     Add-MtTestResultDetail -Result $(if ($passed) { 'Well done. The sample service requires MFA.' } else { 'The sample service does not require MFA.' })
     $passed

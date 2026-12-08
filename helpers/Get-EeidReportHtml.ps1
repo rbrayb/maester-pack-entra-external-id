@@ -1,7 +1,7 @@
-function Get-DemoReportHtml {
+function Get-EeidReportHtml {
     <#
     .SYNOPSIS
-    Returns the HTML report of MP.DEMO.1008: assets/insights-report.html with its data and Chart.js inline.
+    Returns the HTML report of MP.EEID.1008: assets/insights-report.html with its data and Chart.js inline.
 
     .DESCRIPTION
     A report added with Add-MtReportAttachment opens inside the Maester report, in a sandboxed frame: its
@@ -19,7 +19,7 @@ function Get-DemoReportHtml {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        # The data the charts draw, from Get-DemoInsightData.
+        # The data the charts draw, from Get-EeidInsightData.
         [Parameter(Mandatory)]
         [hashtable] $Data
     )

@@ -1,48 +1,46 @@
-![Maester demo pack](assets/banner.png)
+# Entra External ID Security
 
-# Maester demo pack
-
-A [Maester Pack](https://maester.dev/docs/next/packs) to try packs out, and the one to copy when you write your own.
-Every test uses made-up data and changes nothing. Only MP.DEMO.1007 reads your tenant: the organization's name,
-from Microsoft Graph.
+A [Maester Pack](https://maester.dev/docs/next/packs) being developed for Entra External ID security checks.
+It currently contains demo checks, not an Entra External ID security assessment. The demo checks use made-up
+results and change nothing. Only MP.EEID.1007 reads your tenant: the organization's name, from Microsoft Graph.
 
 ## Try it
 
 ```powershell
-Install-MtPack maester365/maester-pack-demo
-Invoke-Maester -Pack DEMO -SkipBuiltIn
+Install-MtPack rbrayb/maester-pack-entra-external-id
+Invoke-Maester -Pack EEID -SkipBuiltIn
 ```
 
-To confirm the install, type the pack's code, `DEMO`. `-Pack DEMO` runs this pack, including its long-running
+To confirm the install, type the pack's code, `EEID`. `-Pack EEID` runs this pack, including its long-running
 test, and `-SkipBuiltIn` leaves out Maester's own tests. Run it in a console that is large enough for
-the full-screen dashboard to see the live progress of MP.DEMO.1008. To run the pack's connector test
-(MP.DEMO.1006) instead of skipping it, connect its made-up service first:
+the full-screen dashboard to see the live progress of MP.EEID.1008. To run the pack's connector test
+(MP.EEID.1006) instead of skipping it, connect its made-up service first:
 
 ```powershell
-Connect-Maester -Service DEMO.Sample
+Connect-Maester -Service EEID.Sample
 # or, to see it fail:
-Connect-Maester -Service DEMO.Sample -ServiceSetting @{ MfaRequired = $false }
+Connect-Maester -Service EEID.Sample -ServiceSetting @{ MfaRequired = $false }
 ```
 
 | ID | What it shows |
 | --- | --- |
-| MP.DEMO.1001 | A Passed result |
-| MP.DEMO.1002 | A Failed result with a table and a remediation, and a setting (`MinimumScore`) each tenant can change |
-| MP.DEMO.1003 | An Investigate result |
-| MP.DEMO.1004 | A Skipped result with a reason of its own |
-| MP.DEMO.1005 | An Error result from a test that throws |
-| MP.DEMO.1006 | The pack's own connector for a made-up service (`DEMO.Sample`), and the skip when it is not connected |
-| MP.DEMO.1007 | A Microsoft Graph read, declared in the manifest |
-| MP.DEMO.1008 | A long-running test: live output and progress in the dashboard, and its own report of charts in the Maester report |
-| MP.DEMO.1009 | A family: one result per object (three made-up apps) |
+| MP.EEID.1001 | A Passed result |
+| MP.EEID.1002 | A Failed result with a table and a remediation, and a setting (`MinimumScore`) each tenant can change |
+| MP.EEID.1003 | An Investigate result |
+| MP.EEID.1004 | A Skipped result with a reason of its own |
+| MP.EEID.1005 | An Error result from a test that throws |
+| MP.EEID.1006 | The pack's own connector for a made-up service (`EEID.Sample`), and the skip when it is not connected |
+| MP.EEID.1007 | A Microsoft Graph read, declared in the manifest |
+| MP.EEID.1008 | A long-running test: live output and progress in the dashboard, and its own report of charts in the Maester report |
+| MP.EEID.1009 | A family: one result per object (three made-up apps) |
 
 Change a setting in your `maester-config.json`:
 
 ```json
 {
   "TestSettings": [
-    { "Id": "MP.DEMO.1002", "Parameters": { "MinimumScore": 70 } },
-    { "Id": "MP.DEMO.1008", "Parameters": { "ItemMilliseconds": 200 } }
+    { "Id": "MP.EEID.1002", "Parameters": { "MinimumScore": 70 } },
+    { "Id": "MP.EEID.1008", "Parameters": { "ItemMilliseconds": 200 } }
   ]
 }
 ```
@@ -62,7 +60,7 @@ Change a setting in your `maester-config.json`:
    and points the links at your repository.
 3. Replace the made-up tests with your own. Keep the ones whose pattern you need (a family, a setting, a
    connector, a long-running test) and delete the rest.
-4. Replace `assets/banner.png`, or remove `Banner` from the manifest. See
+4. Optionally add a banner image and set `Banner` in the manifest. See
    [Banner image](https://maester.dev/docs/next/packs/writing-a-pack#banner-image).
 5. Check the pack and run its tests from the folder:
 
@@ -110,18 +108,18 @@ These links point at the docs for the next Maester version, which has packs.
 - **Lead with the finding.** Each result starts with one sentence that says what was found, then the detail as
   a table. Each `.md` says what the test checks and how to fix it, under `#### Remediation action`.
 - **Make thresholds settings.** A value a tenant may want to change is a test parameter with a default and a
-  `ValidateRange` (MP.DEMO.1002), not a constant.
+  `ValidateRange` (MP.EEID.1002), not a constant.
 - **One row per object.** A check of many objects of one kind is a family with an `InstanceSource`
-  (MP.DEMO.1009), so each object can be seen, excluded or accepted on its own.
+  (MP.EEID.1009), so each object can be seen, excluded or accepted on its own.
 - **Group the results.** `Product`, `Feature`, `Area` and `ResourceType` group the tests in the console and the
   report.
 - **Show long work while it runs.** A test that runs for more than a few seconds writes its log with
   `Write-MtTestOutput` and its progress with `Write-MtTestProgress`: stages, items, errors, and its own results
-  by group. A tool in another process writes `##maester[progress]` lines instead (MP.DEMO.1008).
+  by group. A tool in another process writes `##maester[progress]` lines instead (MP.EEID.1008).
 - **Add a tool's report to the Maester report, if you want one.** This is optional: a pack does not have to
   include a report, because its results already appear in the Maester report. `Add-MtReportAttachment` puts a
   single-file HTML report under **Reports** in the report's left menu. It runs in a sandboxed frame, so keep it to one file with everything
-  inline, and keep values from the tenant out of the markup (`helpers/Get-DemoReportHtml.ps1`). Use it for what
+  inline, and keep values from the tenant out of the markup (`helpers/Get-EeidReportHtml.ps1`). Use it for what
   the results cannot show, such as trends, spread and outliers, not for the results again. The demo's report is
   a gallery of chart ideas; see [Ideas for a pack's report](docs/report-ideas.md).
 - **Be easy to trust.** A licence, `Homepage`, `Support` and `SecurityContact` in the manifest, a
@@ -175,7 +173,7 @@ version, so its merge publishes nothing once that version has a release. To publ
 hand from the Actions tab. `Install-MtPack` offers a new release once it is older than the install cooldown.
 
 This repository tracks its default branch: `PACK_RELEASES` is not set, so the two workflows do nothing here and
-`Install-MtPack maester365/maester-pack-demo` installs `main`. `Version` in `maester-pack.json` is raised by hand.
+`Install-MtPack rbrayb/maester-pack-entra-external-id` installs `main`. `Version` in `maester-pack.json` is raised by hand.
 
 ## Files
 
@@ -184,9 +182,8 @@ This repository tracks its default branch: `PACK_RELEASES` is not set, so the tw
 | `maester-pack.json` | The manifest: ID, code, version, the suite, helpers, the connector and what the pack uses |
 | `tests/` | The suite: `suite.json`, and one `Test.<ID>.ps1` and `Test.<ID>.md` per test |
 | `helpers/` | Functions the tests call: the connector's settings, and the data and HTML of the report |
-| `connector/` | `Connect-`, `Test-` and `Disconnect-DemoSample` for the made-up service |
-| `assets/banner.png` | The image the pack index shows when it features the pack |
-| `assets/insights-report.html` | The page of MP.DEMO.1008's report, with sample data so you can open it in a browser |
+| `connector/` | `Connect-`, `Test-` and `Disconnect-EeidSample` for the made-up service |
+| `assets/insights-report.html` | The page of MP.EEID.1008's report, with sample data so you can open it in a browser |
 | `assets/chart.js/` | Chart.js 4.5.1 and its MIT licence, put inline in the report |
 | `docs/report-ideas.md` | An optional guide: what a pack's report can show, and which chart library to use. A pack does not need a report |
 | `tools/` | `Initialize-MtPackFromDemo`, which turns a copy into your own pack; delete the folder afterwards. The pack never loads it |

@@ -1,10 +1,10 @@
-function Test-DemoSkipped {
+function Test-EeidSkipped {
     <#
     .SYNOPSIS
     A test that skips itself with a reason of its own.
     #>
     [MaesterTest(
-        Id           = 'MP.DEMO.1004',
+        Id           = 'MP.EEID.1004',
         Title        = 'Demo: a test that skips itself',
         Severity     = 'Low',
         Product      = 'Demo',

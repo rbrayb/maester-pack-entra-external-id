@@ -1,10 +1,10 @@
-function Test-DemoGraphOrganization {
+function Test-EeidGraphOrganization {
     <#
     .SYNOPSIS
     Reads the tenant's organization from Microsoft Graph and passes when it has a display name.
     #>
     [MaesterTest(
-        Id           = 'MP.DEMO.1007',
+        Id           = 'MP.EEID.1007',
         Title        = 'Demo: read the tenant from Microsoft Graph',
         Severity     = 'Info',
         Product      = 'entra',

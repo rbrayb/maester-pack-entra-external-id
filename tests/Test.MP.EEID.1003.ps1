@@ -1,10 +1,10 @@
-function Test-DemoInvestigate {
+function Test-EeidInvestigate {
     <#
     .SYNOPSIS
     A test whose result needs a person to look at it.
     #>
     [MaesterTest(
-        Id           = 'MP.DEMO.1003',
+        Id           = 'MP.EEID.1003',
         Title        = 'Demo: a result to investigate',
         Severity     = 'Medium',
         Product      = 'Demo',

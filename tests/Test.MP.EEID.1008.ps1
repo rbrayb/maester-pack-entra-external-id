@@ -1,4 +1,4 @@
-function Test-DemoLongRunning {
+function Test-EeidLongRunning {
     <#
     .SYNOPSIS
     A long-running test that shows its progress live in the Maester console and adds its own report to the
@@ -19,10 +19,10 @@ function Test-DemoLongRunning {
     A tool that runs in another process does the same by writing ##maester[progress] lines to its output, which
     is piped to Write-MtTestOutput.
 
-    Run it with Invoke-Maester -Pack DEMO, which runs a named pack's long-running tests, or -IncludeLongRunning.
+    Run it with Invoke-Maester -Pack EEID, which runs a named pack's long-running tests, or -IncludeLongRunning.
     #>
     [MaesterTest(
-        Id           = 'MP.DEMO.1008',
+        Id           = 'MP.EEID.1008',
         Title        = 'Demo: a long-running test with live progress and a report',
         Severity     = 'Info',
         Product      = 'Demo',
@@ -107,8 +107,8 @@ function Test-DemoLongRunning {
     # cannot (spread, trends, outliers, the run itself), not the checks again: see assets/insights-report.html.
     Write-MtTestProgress -Stages $stages -StageNumber 3 -Stage 'Writing the report' -Completed 0 -Total 1 -Running 1
     Write-MtTestOutput 'Writing the HTML report'
-    $insights = Get-DemoInsightData -Collection $collection
-    Add-MtReportAttachment -Name 'Demo pack insights' -Content (Get-DemoReportHtml -Data $insights)
+    $insights = Get-EeidInsightData -Collection $collection
+    Add-MtReportAttachment -Name 'Demo pack insights' -Content (Get-EeidReportHtml -Data $insights)
     Write-MtTestOutput -Complete
 
     $failed = @($checks | Where-Object Result -EQ 'Failed').Count

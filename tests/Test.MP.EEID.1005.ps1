@@ -1,10 +1,10 @@
-function Test-DemoError {
+function Test-EeidError {
     <#
     .SYNOPSIS
     A test that throws, to show an Error result.
     #>
     [MaesterTest(
-        Id           = 'MP.DEMO.1005',
+        Id           = 'MP.EEID.1005',
         Title        = 'Demo: a test that errors',
         Severity     = 'Low',
         Product      = 'Demo',

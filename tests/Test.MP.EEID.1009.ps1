@@ -1,7 +1,7 @@
-function Get-DemoSampleApp {
+function Get-EeidSampleApp {
     <#
     .SYNOPSIS
-    Instance source of MP.DEMO.1009: one instance per app, so each app gets its own result row.
+    Instance source of MP.EEID.1009: one instance per app, so each app gets its own result row.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -15,27 +15,27 @@ function Get-DemoSampleApp {
     )
     foreach ($app in $apps) {
         [pscustomobject]@{
-            Id    = $app.Id                                  # required: becomes MP.DEMO.1009.<Id>
+            Id    = $app.Id                                  # required: becomes MP.EEID.1009.<Id>
             Title = "Demo: '$($app.Name)' has an owner"      # optional: the title of this instance's row
             Data  = $app                                     # optional: whatever the test needs
         }
     }
 }
 
-function Test-DemoSampleAppOwner {
+function Test-EeidSampleAppOwner {
     <#
     .SYNOPSIS
     A family: one result per app that the instance source returns.
     #>
     [MaesterTest(
-        Id             = 'MP.DEMO.1009',
+        Id             = 'MP.EEID.1009',
         Title          = 'Demo: every app has an owner',
         Severity       = 'Medium',
         Product        = 'Demo',
         Feature        = 'apps',
         Area           = 'governance',
         ResourceType   = 'Application',
-        InstanceSource = 'Get-DemoSampleApp'
+        InstanceSource = 'Get-EeidSampleApp'
     )]
     [CmdletBinding()]
     [OutputType([bool])]

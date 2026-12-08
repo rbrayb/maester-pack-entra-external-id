@@ -1,10 +1,10 @@
-function Test-DemoAlwaysPasses {
+function Test-EeidAlwaysPasses {
     <#
     .SYNOPSIS
     A test that always passes and needs no connection.
     #>
     [MaesterTest(
-        Id           = 'MP.DEMO.1001',
+        Id           = 'MP.EEID.1001',
         Title        = 'Demo: a test that passes',
         Severity     = 'Info',
         Product      = 'Demo',

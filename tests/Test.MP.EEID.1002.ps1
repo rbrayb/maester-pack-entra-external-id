@@ -1,10 +1,10 @@
-﻿function Test-DemoAlwaysFails {
+﻿function Test-EeidAlwaysFails {
     <#
     .SYNOPSIS
     A test that fails with a table of findings, and a threshold users can change in their config.
     #>
     [MaesterTest(
-        Id           = 'MP.DEMO.1002',
+        Id           = 'MP.EEID.1002',
         Title        = 'Demo: a test that fails, with a setting',
         Severity     = 'High',
         Product      = 'Demo',

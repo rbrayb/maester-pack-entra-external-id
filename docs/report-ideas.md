@@ -3,7 +3,7 @@
 This guide is optional. A pack does not need a report of its own: its results already go into the Maester
 report. Add one when your pack collects data that says more than pass and fail.
 
-MP.DEMO.1008 adds **Demo pack insights** to the Maester report (under **Reports** in its left menu). It is a
+MP.EEID.1008 adds **Demo pack insights** to the Maester report (under **Reports** in its left menu). It is a
 gallery of ideas, with made-up data, that you can copy from.
 
 ## Show what the results cannot
@@ -32,11 +32,11 @@ for anyone who wants the exact numbers.
 
 | File | What it does |
 | --- | --- |
-| `helpers/Get-DemoInsightData.ps1` | Builds the data for the charts. A real pack computes it from what it collected. |
+| `helpers/Get-EeidInsightData.ps1` | Builds the data for the charts. A real pack computes it from what it collected. |
 | `assets/insights-report.html` | The page: styles, layout and the script that draws the charts from JSON. It holds sample data, so you can open it in a browser while you design it. |
 | `assets/chart.js/` | Chart.js 4.5.1 (`chart.umd.min.js`) and its MIT licence. |
-| `helpers/Get-DemoReportHtml.ps1` | Puts Chart.js inline in place of the page's `<script src>`, swaps the sample data for the run's data, and returns one HTML file. |
-| `tests/Test.MP.DEMO.1008.ps1` | Calls both helpers and adds the page with `Add-MtReportAttachment`. |
+| `helpers/Get-EeidReportHtml.ps1` | Puts Chart.js inline in place of the page's `<script src>`, swaps the sample data for the run's data, and returns one HTML file. |
+| `tests/Test.MP.EEID.1008.ps1` | Calls both helpers and adds the page with `Add-MtReportAttachment`. |
 
 To change the report, edit `assets/insights-report.html` and reload it in the browser. To try it with the data
 of a run, run the test and open the report from the Maester report.

@@ -2,3 +2,6 @@
 TestResults/
 test-results/
 maester-config.json
+
+# Visual Studio workspace files.
+.vs/
