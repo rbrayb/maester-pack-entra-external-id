@@ -39,5 +39,6 @@
     "Network": [],
     "Modules": []
   },
-  "Categories": []
+  "Categories": [],
+  "Banner": "assets/EEID-banner.png"
 }

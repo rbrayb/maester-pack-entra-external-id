@@ -1,3 +1,5 @@
+![Entra External ID Security](assets/EEID-banner.png)
+
 # Entra External ID Security
 
 A [Maester Pack](https://maester.dev/docs/next/packs) being developed for Entra External ID security checks.
