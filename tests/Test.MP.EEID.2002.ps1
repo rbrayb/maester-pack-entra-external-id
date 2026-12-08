@@ -16,7 +16,7 @@
         Permission   = ('Graph:Scope:EventListener.Read.All', 'Graph:Scope:Policy.Read.AuthenticationMethod'),
         TenantType   = 'External',
         Lifecycle    = 'Preview',
-        Author       = 'Copilot'
+        Author       = 'rbrayb'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
