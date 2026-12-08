@@ -2,9 +2,7 @@
 
 # Entra External ID Security
 
-A [Maester Pack](https://maester.dev/docs/next/packs) being developed for Entra External ID security checks.
-It currently contains demo checks, not an Entra External ID security assessment. The demo checks use made-up
-results and change nothing. Only MP.EEID.1007 reads your tenant: the organization's name, from Microsoft Graph.
+A [Maester Pack](https://maester.dev/docs/next/packs) for Entra External ID security assessments.
 
 ## Try it
 
@@ -15,8 +13,7 @@ Invoke-Maester -Pack EEID -SkipBuiltIn
 
 To confirm the install, type the pack's code, `EEID`. `-Pack EEID` runs this pack, including its long-running
 test, and `-SkipBuiltIn` leaves out Maester's own tests. Run it in a console that is large enough for
-the full-screen dashboard to see the live progress of MP.EEID.1008. To run the pack's connector test
-(MP.EEID.1006) instead of skipping it, connect its made-up service first:
+the full-screen dashboard to see the live progress.
 
 ```powershell
 Connect-Maester -Service EEID.Sample
@@ -24,34 +21,29 @@ Connect-Maester -Service EEID.Sample
 Connect-Maester -Service EEID.Sample -ServiceSetting @{ MfaRequired = $false }
 ```
 
-| ID | What it shows |
+| ID | What it checks |
 | --- | --- |
-| MP.EEID.1001 | A Passed result |
-| MP.EEID.1002 | A Failed result with a table and a remediation, and a setting (`MinimumScore`) each tenant can change |
-| MP.EEID.1003 | An Investigate result |
-| MP.EEID.1004 | A Skipped result with a reason of its own |
-| MP.EEID.1005 | An Error result from a test that throws |
-| MP.EEID.1006 | The pack's own connector for a made-up service (`EEID.Sample`), and the skip when it is not connected |
-| MP.EEID.1007 | A Microsoft Graph read, declared in the manifest |
-| MP.EEID.1008 | A long-running test: live output and progress in the dashboard, and its own report of charts in the Maester report |
-| MP.EEID.1009 | A family: one result per object (three made-up apps) |
+| MP.EEID.1001 | Application registrations' sign-in audience |
+| MP.EEID.1002 | Redirect URIs on applications linked to user flows |
+| MP.EEID.1003 | Client secrets on applications linked to user flows |
+| MP.EEID.1004 | Recent sign-in activity for applications linked to user flows |
+| MP.EEID.2001 | Sign-up settings on External ID user flows |
+| MP.EEID.2002 | Password-enabled user flows and tenant recovery method policies |
 
 Change a setting in your `maester-config.json`:
 
 ```json
 {
   "TestSettings": [
-    { "Id": "MP.EEID.1002", "Parameters": { "MinimumScore": 70 } },
-    { "Id": "MP.EEID.1008", "Parameters": { "ItemMilliseconds": 200 } }
+    { "Id": "MP.EEID.1004", "Parameters": { "MaximumInactiveDays": 7 } }
   ]
 }
 ```
 
 ## Develop and validate the pack
 
-Replace the demo checks with real Entra External ID security checks before using this pack to assess a tenant.
-Keep demo examples only while they are useful during development, and update the manifest's `Uses` declarations
-as the checks change. Keep the pack's GUID and code stable across versions.
+Keep the manifest's `Uses` declarations in sync with the checks. Keep the pack's GUID and code stable across
+versions.
 
 From the pack folder, validate its contents and run its tests:
 
@@ -99,18 +91,15 @@ These links point at the docs for the next Maester version, which has packs.
 - **Lead with the finding.** Each result starts with one sentence that says what was found, then the detail as
   a table. Each `.md` says what the test checks and how to fix it, under `#### Remediation action`.
 - **Make thresholds settings.** A value a tenant may want to change is a test parameter with a default and a
-  `ValidateRange` (MP.EEID.1002), not a constant.
-- **One row per object.** A check of many objects of one kind is a family with an `InstanceSource`
-  (MP.EEID.1009), so each object can be seen, excluded or accepted on its own.
+  `ValidateRange` (MP.EEID.1004), not a constant.
 - **Group the results.** `Product`, `Feature`, `Area` and `ResourceType` group the tests in the console and the
   report.
 - **Show long work while it runs.** A test that runs for more than a few seconds writes its log with
   `Write-MtTestOutput` and its progress with `Write-MtTestProgress`: stages, items, errors, and its own results
-  by group. A tool in another process writes `##maester[progress]` lines instead (MP.EEID.1008).
+  by group. Mark a long-running test with `LongRunning` so the dashboard can account for its duration (MP.EEID.1004).
 - **Add a tool's report to the Maester report, if you want one.** This is optional: a pack does not have to
   include a report, because its results already appear in the Maester report. `Add-MtReportAttachment` puts a
-  single-file HTML report under **Reports** in the report's left menu. It runs in a sandboxed frame, so keep it to one file with everything
-  inline, and keep values from the tenant out of the markup (`helpers/Get-EeidReportHtml.ps1`). Use it for what
+  single-file HTML report under **Reports** in the report's left menu. It runs in a sandboxed frame, so keep it to one file with everything inline, and keep values from the tenant out of the markup (`helpers/Get-EeidReportHtml.ps1`). Use it for what
   the results cannot show, such as trends, spread and outliers, not for the results again. The demo's report is
   a gallery of chart ideas; see [Ideas for a pack's report](docs/report-ideas.md).
 - **Be easy to trust.** A licence, `Homepage`, `Support` and `SecurityContact` in the manifest, a
@@ -175,6 +164,6 @@ This repository tracks its default branch: `PACK_RELEASES` is not set, so the tw
 | `helpers/` | Functions the tests call: the connector's settings, and the data and HTML of the report |
 | `connector/` | `Connect-`, `Test-` and `Disconnect-EeidSample` for the made-up service |
 | `assets/EEID-banner.png` | The pack's banner image |
-| `assets/insights-report.html` | The page of MP.EEID.1008's report, with sample data so you can open it in a browser |
-| `assets/chart.js/` | Chart.js 4.5.1 and its MIT licence, put inline in the report |
+| `assets/insights-report.html` | A standalone sample report page, with sample data so you can open it in a browser |
+| `assets/chart.js/` | Chart.js 4.5.1 and its MIT licence, used by the sample report |
 | `docs/report-ideas.md` | An optional guide: what a pack's report can show, and which chart library to use. A pack does not need a report |

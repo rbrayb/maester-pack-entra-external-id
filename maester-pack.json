@@ -34,7 +34,10 @@
       "Graph"
     ],
     "GraphScopes": [
-      "Organization.Read.All"
+      "Application.Read.All",
+      "AuditLog.Read.All",
+      "EventListener.Read.All",
+      "Policy.Read.AuthenticationMethod"
     ],
     "Network": [],
     "Modules": []

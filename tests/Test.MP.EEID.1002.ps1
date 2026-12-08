@@ -1,41 +1,96 @@
-﻿function Test-EeidAlwaysFails {
+﻿function Test-EeidUserFlowApplicationRedirectUris {
     <#
     .SYNOPSIS
-    A test that fails with a table of findings, and a threshold users can change in their config.
+    Reviews redirect URIs of application registrations linked to External ID user flows.
     #>
     [MaesterTest(
-        Id           = 'MP.EEID.1002',
-        Title        = 'Demo: a test that fails, with a setting',
-        Severity     = 'High',
-        Product      = 'Demo',
-        Feature      = 'results',
-        Area         = 'examples',
-        ResourceType = 'Tenant'
+        Id                 = 'MP.EEID.1002',
+        Title              = 'Review unsafe redirect URIs on applications linked to user flows',
+        Product            = 'entra',
+        Feature            = 'external-identities',
+        Area               = 'applications',
+        ResourceType       = 'Application',
+        Severity           = 'Medium',
+        UserImpact         = 'Low',
+        ImplementationCost = 'Low',
+        Mitre              = 'None',
+        Service            = 'Graph',
+        Permission         = ('Graph:Scope:EventListener.Read.All', 'Graph:Scope:Application.Read.All'),
+        TenantType         = 'External',
+        Lifecycle          = 'Preview',
+        Author             = 'rbrayb',
+        Tag                = 'UserFlows'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
-    param(
-        # The lowest score an app may have. Set it to 70 in maester-config.json to see this test pass.
-        [ValidateRange(0, 100)]
-        [int] $MinimumScore = 80
-    )
+    param()
 
-    # Made-up data: a real test reads it from the service.
-    $apps = @(
-        [pscustomobject]@{ Name = 'Contoso app one'; Score = 92 }
-        [pscustomobject]@{ Name = 'Contoso app two'; Score = 74 }
-        [pscustomobject]@{ Name = 'Contoso app three'; Score = 71 }
-    )
-    $failing = @($apps | Where-Object { $_.Score -lt $MinimumScore })
-    $passed = $failing.Count -eq 0
-
-    # Start with one sentence that says what was found, then the detail as a table.
-    $rows = foreach ($app in $apps) {
-        $mark = if ($app.Score -lt $MinimumScore) { '❌ Below' } else { '✅ Meets' }
-        "| $($app.Name) | $($app.Score) | $mark |"
+    $flows = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -ErrorAction Stop)
+    $linkedAppIds = @{}
+    $includeAll = $false
+    foreach ($flow in $flows) {
+        if (-not $flow.id) { throw 'A user flow was returned without an id; linked applications cannot be evaluated.' }
+        if ($flow.conditions.applications.includeAllApplications -eq $true) { $includeAll = $true }
+        $flowId = [uri]::EscapeDataString([string]$flow.id)
+        $links = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri "identity/authenticationEventsFlows/$flowId/conditions/applications/includeApplications" -ErrorAction Stop)
+        foreach ($link in $links) {
+            if (-not $link.appId) { throw 'A linked application was returned without an appId; its redirect URIs cannot be evaluated.' }
+            $linkedAppIds[[string]$link.appId] = $true
+        }
     }
-    $summary = if ($passed) { "Well done. Every app scores at least $MinimumScore." } else { "$($failing.Count) of $($apps.Count) apps score below $MinimumScore." }
-    $result = "$summary`n`n| App | Score | Minimum $MinimumScore |`n| --- | --- | --- |`n" + ($rows -join "`n")
-    Add-MtTestResultDetail -Result $result
-    $passed
+
+    if (-not $includeAll -and $linkedAppIds.Count -eq 0) {
+        Add-MtTestResultDetail -SkippedBecause NotApplicable
+        return $null
+    }
+
+    $applications = @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'applications' `
+            -Select 'id,appId,displayName,web,spa,publicClient' -ErrorAction Stop)
+    $linkedApplications = @($applications | Where-Object { $includeAll -or $linkedAppIds.ContainsKey([string]$_.appId) })
+    $foundIds = @{}
+    $findings = [System.Collections.Generic.List[psobject]]::new()
+    foreach ($app in $linkedApplications) {
+        if (-not $app.appId) { throw 'An application was returned without an appId; linked applications cannot be evaluated.' }
+        $foundIds[[string]$app.appId] = $true
+        foreach ($platform in @('web', 'spa', 'publicClient')) {
+            foreach ($value in @($app.$platform.redirectUris)) {
+                if ($null -eq $value) { continue }
+                $redirectUri = [string]$value
+                $parsed = $null
+                $issue = if ($redirectUri.Contains('*')) {
+                    'Wildcard'
+                } elseif (-not [uri]::TryCreate($redirectUri, [System.UriKind]::Absolute, [ref]$parsed)) {
+                    'Invalid absolute URI'
+                } elseif ($parsed.Scheme -eq 'http' -and -not $parsed.IsLoopback) {
+                    'HTTP without loopback'
+                } elseif ($platform -ne 'publicClient' -and $parsed.Scheme -notin @('http', 'https')) {
+                    'Non-HTTP(S) web or SPA URI'
+                }
+                if ($issue) {
+                    $findings.Add([pscustomobject]@{ Name = $app.displayName; AppId = $app.appId; Platform = $platform; Uri = $redirectUri; Issue = $issue })
+                }
+            }
+        }
+    }
+    foreach ($appId in $linkedAppIds.Keys) {
+        if (-not $foundIds.ContainsKey($appId)) {
+            $findings.Add([pscustomobject]@{ Name = '(registration not found)'; AppId = $appId; Platform = ''; Uri = ''; Issue = 'Application registration not found' })
+        }
+    }
+    if ($includeAll -and $linkedApplications.Count -eq 0 -and $findings.Count -eq 0) {
+        Add-MtTestResultDetail -SkippedBecause NotApplicable
+        return $null
+    }
+
+    if ($findings.Count -gt 0) {
+        $rows = $findings | ForEach-Object {
+            "| $(Get-MtSafeMarkdown $_.Name) | $(Get-MtSafeMarkdown $_.AppId) | $(Get-MtSafeMarkdown $_.Platform) | $(Get-MtSafeMarkdown $_.Uri) | $(Get-MtSafeMarkdown $_.Issue) |"
+        }
+        $result = "**Linked applications requiring redirect URI review ($($findings.Count) finding(s)):**`n`n" +
+            "| Application | Application (appId) | Platform | Redirect URI | Issue |`n| --- | --- | --- | --- | --- |`n" + ($rows -join "`n")
+    } else {
+        $result = "No wildcard or non-loopback HTTP redirect URIs were found in $($linkedApplications.Count) linked application registration(s)."
+    }
+    Add-MtTestResultDetail -Result $result -Investigate:($findings.Count -gt 0)
+    return $true
 }

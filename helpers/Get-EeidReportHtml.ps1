@@ -1,7 +1,7 @@
 function Get-EeidReportHtml {
     <#
     .SYNOPSIS
-    Returns the HTML report of MP.EEID.1008: assets/insights-report.html with its data and Chart.js inline.
+    Returns the sample report page with its data and Chart.js inline.
 
     .DESCRIPTION
     A report added with Add-MtReportAttachment opens inside the Maester report, in a sandboxed frame: its
