@@ -1,13 +1,13 @@
-Should not have inactive non-federated guest administrators
+Should not have inactive guest administrators
 
-This test reviews Guest accounts in an External ID external tenant that do
-not have a federated sign-in identity and have an active Microsoft Entra
-directory role assignment. It includes direct assignments and assignments
-inherited through role-assignable groups. Federated guests and Member accounts
-are not included.
+This test reviews Guest accounts in an External ID external tenant with an
+active Microsoft Entra directory role assignment, including federated and
+non-federated guests. It includes direct assignments and assignments inherited
+through role-assignable groups. Member accounts are not included.
 
 Accounts whose last successful sign-in is older than `MaximumInactiveDays`
-(90 days by default) are flagged. The test reads
+(90 days by default) are flagged. The test reports **Investigate** when accounts
+need review and passes when none do. The test reads
 `signInActivity.lastSuccessfulSignInDateTime` from the account in this tenant;
 it does not query detailed sign-in logs or another tenant's logs. If Graph
 returns no successful sign-in timestamp, the account creation date is used as

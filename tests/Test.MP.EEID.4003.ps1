@@ -1,12 +1,12 @@
 function Test-MtExternalIdentityInactiveGuestAdmin {
 	<#
 		.SYNOPSIS
-			Lists non-federated guest accounts with active directory role assignments whose
+			Lists guest accounts with active directory role assignments whose
 			last successful sign-in, or creation date when none is recorded, is stale.
 	#>
 	[MaesterTest(
 		Id                 = 'MP.EEID.4003',
-		Title              = 'Should not have inactive non-federated guest administrators',
+		Title              = 'Should not have inactive guest administrators',
 		Product            = 'entra',
 		Feature            = 'external-identities',
 		Area               = 'external-access',
@@ -33,10 +33,12 @@ function Test-MtExternalIdentityInactiveGuestAdmin {
 	try {
 		$guests = @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'users' `
 				-Filter "userType eq 'Guest'" `
-				-Select 'id,displayName,userPrincipalName,mail,createdDateTime,signInActivity,identities,userType' `
+				-Select 'id,displayName,userPrincipalName,mail,createdDateTime,signInActivity,userType' `
 				-ErrorAction Stop)
 		$roleAssignments = @(Invoke-MtGraphRequest -ApiVersion v1.0 `
-				-RelativeUri 'roleManagement/directory/roleAssignments?$select=principalId,roleDefinitionId&$expand=principal($select=id)' `
+				-RelativeUri 'roleManagement/directory/roleAssignments' `
+				-Select 'principalId,roleDefinitionId' `
+				-QueryParameters @{ '$expand' = 'principal($select=id)' } `
 				-ErrorAction Stop)
 	} catch {
 		if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
@@ -49,7 +51,7 @@ function Test-MtExternalIdentityInactiveGuestAdmin {
 
 	$guestById = @{}
 	foreach ($guest in $guests) {
-		if ($guest.userType -ne 'Guest' -or @($guest.identities | Where-Object { $_.signInType -eq 'federated' }).Count -gt 0) { continue }
+		if ($guest.userType -ne 'Guest') { continue }
 		$guestById[[string]$guest.id] = $guest
 	}
 
@@ -116,9 +118,9 @@ function Test-MtExternalIdentityInactiveGuestAdmin {
 	$inactiveAdmins = @($adminActivity | Where-Object { $_.ActivityDate -lt $cutoff })
 
 	if ($adminGuests.Count -eq 0) {
-		$testResultMarkdown = 'No non-federated guest accounts with active directory role assignments were found.'
+		$testResultMarkdown = 'No guest accounts with active directory role assignments were found.'
 	} elseif ($inactiveAdmins.Count -eq 0) {
-		$testResultMarkdown = "No non-federated guest administrators have been inactive for more than $MaximumInactiveDays day(s)."
+		$testResultMarkdown = "No guest administrators have been inactive for more than $MaximumInactiveDays day(s)."
 	} else {
 		$rows = $inactiveAdmins | Sort-Object ActivityDate | ForEach-Object {
 			$guest = $_.Guest
@@ -127,11 +129,11 @@ function Test-MtExternalIdentityInactiveGuestAdmin {
 			$roles = $_.RoleIds -join ', '
 			"| $(Get-MtSafeMarkdown $guest.displayName) | $(Get-MtSafeMarkdown $email) | $(Get-MtSafeMarkdown $roles) | $activityDate | $($_.ActivityDateBasis) | $($_.DaysInactive) |"
 		}
-		$testResultMarkdown = "**Non-federated guest administrators inactive for more than $MaximumInactiveDays day(s) ($($inactiveAdmins.Count) of $($adminGuests.Count)):**`n`n" +
+		$testResultMarkdown = "**Guest administrators inactive for more than $MaximumInactiveDays day(s) ($($inactiveAdmins.Count) of $($adminGuests.Count)):**`n`n" +
 			"| Display name | Email | Directory role IDs | Last activity date | Date basis | Days inactive |`n| --- | --- | --- | --- | --- | --- |`n" + ($rows -join "`n")
 	}
 
-	Add-MtTestResultDetail -Result $testResultMarkdown
+	Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:($inactiveAdmins.Count -gt 0)
 
-	return $inactiveAdmins.Count -eq 0
+	return $true
 }

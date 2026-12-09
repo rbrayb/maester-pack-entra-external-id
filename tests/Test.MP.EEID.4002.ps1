@@ -85,7 +85,7 @@ function Test-MtExternalIdentityInactiveFederatedGuest {
 			"| Display name | Email | Last activity date | Date basis | Days inactive |`n| --- | --- | --- | --- | --- |`n" + ($rows -join "`n")
 	}
 
-	Add-MtTestResultDetail -Result $testResultMarkdown
+	Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:($inactiveUsers.Count -gt 0)
 
-	return $inactiveUsers.Count -eq 0
+	return $true
 }

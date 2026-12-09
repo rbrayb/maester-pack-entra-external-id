@@ -9,7 +9,7 @@
         Product      = 'entra',
         Feature      = 'external-identities',
         Area         = 'infrastructure',
-        ResourceType = 'Policy',
+        ResourceType = 'UserFlow',
         Severity     = 'Info',
         Mitre        = 'None',
         Service      = 'Graph',

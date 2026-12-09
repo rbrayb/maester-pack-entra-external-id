@@ -37,7 +37,7 @@ Connect-Maester -Service EEID.Sample -ServiceSetting @{ MfaRequired = $false }
 | MP.EEID.3002 | Users with an "Unknown" display name |
 | MP.EEID.4001 | Guest invitations pending acceptance beyond the configured threshold |
 | MP.EEID.4002 | Federated Guest accounts in an External tenant inactive beyond the configured threshold |
-| MP.EEID.4003 | Non-federated Guest administrators inactive beyond the configured threshold |
+| MP.EEID.4003 | Guest administrators inactive beyond the configured threshold |
 
 Change a setting in your `maester-config.json`:
 

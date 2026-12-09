@@ -7,7 +7,8 @@ created automatically when users sign up through a federated identity
 provider, rather than through an invitation. Member accounts are not included.
 The test does not rely on the `#EXT#` UPN pattern. Accounts whose last
 successful sign-in is older than `MaximumInactiveDays` (90 days by default)
-are flagged.
+are flagged. The test reports **Investigate** when accounts need review and
+passes when none do.
 
 The test reads `signInActivity.lastSuccessfulSignInDateTime` from each guest
 account's object in the external tenant; it does not query detailed sign-in
