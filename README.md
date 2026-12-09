@@ -33,7 +33,7 @@ Connect-Maester -Service EEID.Sample -ServiceSetting @{ MfaRequired = $false }
 | MP.EEID.2002 | Password-enabled user flows and tenant recovery method policies |
 | MP.EEID.2003 | User flows linked to at least one application |
 | MP.EEID.2004 | At least one External ID user flow is configured |
-| MP.EEID.2005 | Custom OIDC identity providers linked to user flows |
+| MP.EEID.2005 | Review custom OIDC identity providers not linked to a user flow |
 | MP.EEID.3002 | Users with an "Unknown" display name |
 | MP.EEID.4001 | Guest invitations pending acceptance beyond the configured threshold |
 | MP.EEID.4002 | Federated Guest accounts in an External tenant inactive beyond the configured threshold |

@@ -9,7 +9,13 @@ the invitation link is somehow compromised before expiring.
 
 This test lists every guest user (`userType eq 'Guest'`) whose invitation
 has been in `PendingAcceptance` state for longer than `MaximumPendingDays` (default
-30 days).
+30 days). It measures the current pending period using
+`externalUserStateChangeDateTime`, including after a redemption reset, rather
+than using the age of the guest account.
+
+Pending guests without a state-change timestamp are listed for review because
+their pending duration is unknown. The result is **Investigate** if these are
+the only findings; known stale invitations still cause the test to fail.
 
 #### Remediation action
 

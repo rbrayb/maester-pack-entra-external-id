@@ -1,12 +1,11 @@
 ﻿function Test-MtExternalIdentityCustomProviderLink {
     <#
         .SYNOPSIS
-            Checks that every custom identity provider configured in the tenant is linked
-            to at least one Entra External ID user flow.
+            Reviews custom OIDC identity providers not linked to an Entra External ID user flow.
     #>
     [MaesterTest(
         Id                 = 'MP.EEID.2005',
-        Title              = 'Should not have custom OIDC identity providers unlinked from any user flow',
+        Title              = 'Review custom OIDC identity providers not linked to a user flow',
         Product            = 'entra',
         Feature            = 'external-identities',
         Area               = 'authentication',
@@ -26,35 +25,43 @@
     [OutputType([bool])]
     param()
 
-    # Built-in/social identity providers are not "custom" and are excluded. SAML/WS-Fed
-    # identity providers are not exposed via this API for Entra External ID (CIAM) tenants,
-    # so only custom OpenID Connect providers are evaluated here.
-    $builtInProviderTypes = @('Google', 'Facebook', 'Amazon', 'Microsoft', 'LinkedIn', 'EmailOTP', 'EmailPassword', 'Apple', 'GitHub', 'QQ', 'WeChat', 'Weibo')
-
-    $allProviders = @((Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'identity/identityProviders' -OutputType Hashtable -ErrorAction Stop).value)
-    $customProviders = @($allProviders | Where-Object { $_.identityProviderType -notin $builtInProviderTypes })
+    $allProviders = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/identityProviders' -ErrorAction Stop)
+    foreach ($provider in $allProviders) {
+        if (-not $provider.'@odata.type') { throw 'An identity provider was returned without @odata.type; custom providers cannot be identified.' }
+    }
+    $customProviders = @($allProviders | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.oidcIdentityProvider' })
+    foreach ($provider in $customProviders) {
+        if (-not $provider.id) { throw 'A custom OIDC identity provider was returned without an id; user flow links cannot be evaluated.' }
+    }
     if ($customProviders.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause NotApplicable
         return $null
     }
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable).value)
-
-    $linkedProviderIds = @($userFlows | ForEach-Object {
-            $_.onAuthenticationMethodLoadStart.identityProviders | ForEach-Object { $_.id }
-        }) | Where-Object { $_ } | Select-Object -Unique
+    $userFlows = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -ErrorAction Stop)
+    $linkedProviderIds = foreach ($flow in $userFlows) {
+        if (-not $flow.id) { throw 'A user flow was returned without an id; identity provider links cannot be evaluated.' }
+        $flowId = [uri]::EscapeDataString([string]$flow.id)
+        $uri = "identity/authenticationEventsFlows/$flowId/microsoft.graph.externalUsersSelfServiceSignUpEventsFlow/onAuthenticationMethodLoadStart/microsoft.graph.onAuthenticationMethodLoadStartExternalUsersSelfServiceSignUp/identityProviders"
+        $providers = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri $uri -ErrorAction Stop)
+        foreach ($provider in $providers) {
+            if (-not $provider.id) { throw 'A user flow identity provider was returned without an id; links cannot be evaluated.' }
+            $provider.id
+        }
+    }
 
     $unlinkedProviders = @($customProviders | Where-Object { $_.id -notin $linkedProviderIds })
 
     if ($unlinkedProviders.Count -eq 0) {
         $testResultMarkdown = "All $($customProviders.Count) custom OIDC identity provider(s) are linked to at least one user flow."
     } else {
-        $rows = $unlinkedProviders | ForEach-Object { "| $(Get-MtSafeMarkdown $_.displayName) | $(Get-MtSafeMarkdown $_.identityProviderType) | $(Get-MtSafeMarkdown $_.id) |" }
-        $testResultMarkdown = "**Unlinked custom OIDC identity providers ($($unlinkedProviders.Count) of $($customProviders.Count)):**`n`n" +
-            "| Display name | Type | Id |`n| --- | --- | --- |`n" + ($rows -join "`n")
+        $rows = $unlinkedProviders | ForEach-Object { "| $(Get-MtSafeMarkdown $_.displayName) | $(Get-MtSafeMarkdown $_.id) |" }
+        $testResultMarkdown = "**Custom OIDC identity providers not linked to a user flow ($($unlinkedProviders.Count) of $($customProviders.Count)):**`n`n" +
+            "An unlinked provider may still be used for invitation redemption via domain_hint. Review its intended use before making changes.`n`n" +
+            "| Display name | Id |`n| --- | --- |`n" + ($rows -join "`n")
     }
 
-    Add-MtTestResultDetail -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:($unlinkedProviders.Count -gt 0)
 
-    return $unlinkedProviders.Count -eq 0
+    return $true
 }

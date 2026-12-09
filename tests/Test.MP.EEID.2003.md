@@ -1,8 +1,8 @@
 Each user flow must be linked to at least one application
 
-Every Entra External ID user flow should be linked to at least one
-application (`conditions.applications.includeApplications`). A user flow
-with no linked application cannot be used to sign in and typically indicates
+Every Entra External ID user flow should include at least one application,
+either through `includeAllApplications` or the `includeApplications` relationship.
+A user flow with no linked application cannot be used to sign in and typically indicates
 an abandoned or incomplete flow — unused attack surface that should be
 cleaned up or completed.
 

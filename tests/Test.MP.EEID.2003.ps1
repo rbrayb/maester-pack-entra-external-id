@@ -25,14 +25,21 @@
     [OutputType([bool])]
     param()
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
+    $userFlows = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -ErrorAction Stop)
     if ($userFlows.Count -eq 0) {
         Add-MtTestResultDetail -SkippedBecause NotApplicable
         return $null
     }
 
-    $unlinkedFlows = @($userFlows | Where-Object {
-        -not $_.conditions.applications.includeApplications
+    $unlinkedFlows = @(foreach ($flow in $userFlows) {
+        if (-not $flow.id) { throw 'A user flow was returned without an id; linked applications cannot be evaluated.' }
+        if ($flow.conditions.applications.includeAllApplications -eq $true) { continue }
+        $flowId = [uri]::EscapeDataString([string]$flow.id)
+        $links = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri "identity/authenticationEventsFlows/$flowId/conditions/applications/includeApplications" -ErrorAction Stop)
+        foreach ($link in $links) {
+            if (-not $link.appId) { throw 'A linked application was returned without an appId; the user flow cannot be evaluated.' }
+        }
+        if ($links.Count -eq 0) { $flow }
     })
 
     if ($unlinkedFlows.Count -gt 0) {

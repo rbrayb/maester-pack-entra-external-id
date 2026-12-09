@@ -1,30 +1,21 @@
-Should not have custom OIDC identity providers unlinked from any user flow
+Review custom OIDC identity providers not linked to a user flow
 
-Entra External ID lets you configure custom OpenID Connect (OIDC) identity
-providers under **identity/identityProviders**. Each custom OIDC identity
-provider should be referenced by at least one user flow's
-`onAuthenticationMethodLoadStart.identityProviders` collection. A custom
-identity provider that is not linked to any user flow cannot be used to sign
-in and typically indicates a leftover or abandoned configuration — unused
-attack surface that should be reviewed and removed if no longer needed.
+This test lists custom OpenID Connect (OIDC) identity providers that are not
+referenced by any External ID user flow. Findings are marked **Investigate**,
+not failed: an unlinked provider can still be used to redeem invitations when
+an application supplies `domain_hint`. The test cannot determine whether a
+provider is used for invitation redemption or whether it is no longer needed.
 
-Note, however, that an application can use a custom OIDC provider for invitation
-redemption through "domain_hint" without adding that provider to a user flow. 
+The check uses the Microsoft Graph beta `oidcIdentityProvider` resource type.
+Built-in and social identity providers are excluded. If no custom OIDC
+providers exist, the test is skipped as not applicable.
 
-This test lists every custom OIDC identity provider that is not referenced
-by any user flow so it can be reviewed and either linked to the correct user
-flow(s) or removed. Built-in/social identity providers (e.g. Google, Email
-OTP, Email with password) are excluded since they are not custom. Custom
-SAML/WS-Fed identity providers are not exposed via this Graph API for Entra
-External ID (CIAM) tenants and are therefore not evaluated by this test. If
-no custom providers exist, the test is skipped as not applicable.
-
-#### Remediation action
+#### Review action
 
 1. In the [Entra admin center](https://entra.microsoft.com/#view/Microsoft_AAD_IAM/CustomAuthenticationExtensionsMenuBlade/~/UserFlows), open **External Identities > All identity providers**.
-2. Review each identity provider listed in the results below.
-3. If the identity provider is still needed, add it to the appropriate user flow(s) as per the link below.
-4. If the identity provider is no longer needed, delete it instead of linking it.
+2. Review each listed provider's intended use, including invitation redemption.
+3. If the provider is intended for self-service sign-up or sign-in, link it to the appropriate user flow.
+4. Remove it only after confirming it is no longer needed.
 
 #### Related links
 

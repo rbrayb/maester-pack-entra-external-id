@@ -30,7 +30,7 @@
         [int] $ExpiringWithinDays = 30
     )
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
+    $userFlows = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -ErrorAction Stop)
 
     $now = (Get-Date).ToUniversalTime()
     $warningCutoff = $now.AddDays($ExpiringWithinDays)
@@ -38,24 +38,24 @@
     $hasLinkedApps = $false
     $linkedAppResults = @()
     foreach ($flow in $userFlows) {
-        $linkedApps = @($flow.conditions.applications.includeApplications)
+        if (-not $flow.id) { throw 'A user flow was returned without an id; linked applications cannot be evaluated.' }
+        $flowId = [uri]::EscapeDataString([string]$flow.id)
+        $linkedApps = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri "identity/authenticationEventsFlows/$flowId/conditions/applications/includeApplications" -ErrorAction Stop)
+        if ($flow.conditions.applications.includeAllApplications -eq $true) {
+            $linkedApps += @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'applications' -Select 'appId' -ErrorAction Stop)
+        }
+        $linkedAppIds = @{}
         foreach ($linkedApp in $linkedApps) {
-            if ($linkedApp) { $hasLinkedApps = $true }
-            # includeApplications entries may be plain appId strings, or objects carrying the appId
-            # under a property such as appId/id/applicationId depending on the Graph response shape.
-            $appId = if ($linkedApp -is [string]) {
-                $linkedApp
-            } elseif ($linkedApp -is [System.Collections.IDictionary]) {
-                @($linkedApp.appId, $linkedApp.id, $linkedApp.applicationId) | Where-Object { $_ } | Select-Object -First 1
-            } else {
-                $linkedApp.appId
-            }
-
-            if (-not $appId) { continue }
+            if (-not $linkedApp.appId) { throw 'A linked application was returned without an appId; its credentials cannot be evaluated.' }
+            $linkedAppIds[[string]$linkedApp.appId] = $true
+        }
+        foreach ($appId in $linkedAppIds.Keys) {
+            $hasLinkedApps = $true
+            $escapedAppId = $appId.Replace("'", "''")
 
             $app = $null
             try {
-                $app = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "applications?`$filter=appId eq '$appId'" -OutputType Hashtable -ErrorAction Stop).value | Select-Object -First 1
+                $app = Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'applications' -Filter "appId eq '$escapedAppId'" -ErrorAction Stop | Select-Object -First 1
             } catch {
                 if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
                     Add-MtTestResultDetail -SkippedBecause NotAuthorized
@@ -67,19 +67,11 @@
 
             $appName = if ($app -and $app.displayName) { $app.displayName } else { "$appId (name unavailable)" }
 
-            # A single certificate is listed once per usage (Sign and Verify). Both entries share the
-            # thumbprint in customKeyIdentifier, so evaluate each certificate only once. Secrets have
-            # no thumbprint and are always distinct.
-            $certificates = @($app.keyCredentials |
-                    Where-Object { $_ -and $_.endDateTime } |
-                    Group-Object -Property { if ($_.customKeyIdentifier) { $_.customKeyIdentifier } else { $_.keyId } } |
-                    ForEach-Object { $_.Group | Select-Object -First 1 })
-
             $credentials = @()
             $credentials += @($app.passwordCredentials) | Where-Object { $_ -and $_.endDateTime } | ForEach-Object {
                 [pscustomobject]@{ Type = 'Secret'; DisplayName = $_.displayName; EndDateTime = ([datetime]$_.endDateTime).ToUniversalTime() }
             }
-            $credentials += $certificates | ForEach-Object {
+            $credentials += @($app.keyCredentials) | Where-Object { $_ -and $_.endDateTime } | ForEach-Object {
                 [pscustomobject]@{ Type = 'Certificate'; DisplayName = $_.displayName; EndDateTime = ([datetime]$_.endDateTime).ToUniversalTime() }
             }
 
@@ -112,9 +104,11 @@
             } elseif ($_.Credentials.Count -eq 0) {
                 $credentialsSummary = '*(no secrets or certificates configured)*'
             } else {
+                $displayedCertificates = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
                 $credentialsSummary = ($_.Credentials | Sort-Object EndDateTime | ForEach-Object {
                         $status = if ($_.EndDateTime -lt $now) { 'Expired' } elseif ($_.EndDateTime -le $warningCutoff) { 'Expiring soon' } else { 'OK' }
-                        "$($_.Type) '$(Get-MtSafeMarkdown $_.DisplayName)' expires $($_.EndDateTime.ToString('yyyy-MM-dd')) ($status)"
+                        $summary = "$($_.Type) '$(Get-MtSafeMarkdown $_.DisplayName)' expires $($_.EndDateTime.ToString('yyyy-MM-dd')) ($status)"
+                        if ($_.Type -ne 'Certificate' -or $displayedCertificates.Add($summary)) { $summary }
                     }) -join '; '
             }
             "| $(Get-MtSafeMarkdown $_.FlowDisplayName) | $(Get-MtSafeMarkdown $_.AppName) | $(Get-MtSafeMarkdown $_.AppId) | $credentialsSummary |"

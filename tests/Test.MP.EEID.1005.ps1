@@ -26,30 +26,30 @@
     [OutputType([bool])]
     param()
 
-    $userFlows = @((Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -OutputType Hashtable -ErrorAction Stop).value)
+    $userFlows = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri 'identity/authenticationEventsFlows' -ErrorAction Stop)
 
     $graphLookupDone = $false
     $hasLinkedApps = $false
     $linkedAppResults = @()
     foreach ($flow in $userFlows) {
-        $linkedApps = @($flow.conditions.applications.includeApplications)
+        if (-not $flow.id) { throw 'A user flow was returned without an id; linked applications cannot be evaluated.' }
+        $flowId = [uri]::EscapeDataString([string]$flow.id)
+        $linkedApps = @(Invoke-MtGraphRequest -ApiVersion beta -RelativeUri "identity/authenticationEventsFlows/$flowId/conditions/applications/includeApplications" -ErrorAction Stop)
+        if ($flow.conditions.applications.includeAllApplications -eq $true) {
+            $linkedApps += @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'applications' -Select 'appId' -ErrorAction Stop)
+        }
+        $linkedAppIds = @{}
         foreach ($linkedApp in $linkedApps) {
-            if ($linkedApp) { $hasLinkedApps = $true }
-            # includeApplications entries may be plain appId strings, or objects carrying the appId
-            # under a property such as appId/id/applicationId depending on the Graph response shape.
-            $appId = if ($linkedApp -is [string]) {
-                $linkedApp
-            } elseif ($linkedApp -is [System.Collections.IDictionary]) {
-                @($linkedApp.appId, $linkedApp.id, $linkedApp.applicationId) | Where-Object { $_ } | Select-Object -First 1
-            } else {
-                $linkedApp.appId
-            }
-
-            if (-not $appId) { continue }
+            if (-not $linkedApp.appId) { throw 'A linked application was returned without an appId; its consent cannot be evaluated.' }
+            $linkedAppIds[[string]$linkedApp.appId] = $true
+        }
+        foreach ($appId in $linkedAppIds.Keys) {
+            $hasLinkedApps = $true
+            $escapedAppId = $appId.Replace("'", "''")
 
             if (-not $graphLookupDone) {
                 # Microsoft Graph's own well-known appId; resolve its service principal once.
-                $graphSp = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals?`$filter=appId eq '00000003-0000-0000-c000-000000000000'" -OutputType Hashtable -ErrorAction Stop).value | Select-Object -First 1
+                $graphSp = Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'servicePrincipals' -Filter "appId eq '00000003-0000-0000-c000-000000000000'" -ErrorAction Stop | Select-Object -First 1
                 $graphLookupDone = $true
             }
 
@@ -57,12 +57,12 @@
             $app = $null
             $grants = @()
             try {
-                $sp = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals?`$filter=appId eq '$appId'" -OutputType Hashtable -ErrorAction Stop).value | Select-Object -First 1
+                $sp = Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'servicePrincipals' -Filter "appId eq '$escapedAppId'" -ErrorAction Stop | Select-Object -First 1
                 if ($sp) {
                     if (-not $graphSp -or -not $graphSp.id) {
                         throw 'Cannot evaluate delegated grants because the Microsoft Graph service principal was not found.'
                     }
-                    $grants = @((Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals/$($sp.id)/oauth2PermissionGrants" -OutputType Hashtable -ErrorAction Stop).value |
+                    $grants = @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "servicePrincipals/$($sp.id)/oauth2PermissionGrants" -ErrorAction Stop |
                         Where-Object { $_.resourceId -eq $graphSp.id })
                 }
             } catch {
@@ -77,7 +77,7 @@
             # Service principal display names are occasionally blank; fall back to the app registration object.
             if (-not $sp -or -not $sp.displayName) {
                 try {
-                    $app = (Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri "applications?`$filter=appId eq '$appId'" -OutputType Hashtable).value | Select-Object -First 1
+                    $app = Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'applications' -Filter "appId eq '$escapedAppId'" -ErrorAction Stop | Select-Object -First 1
                 } catch {
                     Write-Verbose "Failed to resolve application registration for appId '$appId' - $($_.Exception.Message)"
                 }
