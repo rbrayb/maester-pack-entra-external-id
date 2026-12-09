@@ -4,7 +4,7 @@ Every release of the pack, newest first. Install-MtPack shows the version; Updat
 
 ## 0.1.1
 
-- Added seven checks for user flows, linked applications, guest invitations, and unknown display names.
+- Added nine checks for user flows, linked applications, guest invitations, inactive federated guests and guest administrators, and unknown display names.
 - Corrected the author metadata for the Entra External ID tests.
 
 ## 0.1.0

@@ -40,6 +40,8 @@
       "EventListener.Read.All",
       "IdentityProvider.Read.All",
       "Policy.Read.AuthenticationMethod",
+      "RoleManagement.Read.Directory",
+      "GroupMember.Read.All",
       "User.Read.All"
     ],
     "Network": [],
