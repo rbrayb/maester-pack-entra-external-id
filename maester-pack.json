@@ -4,7 +4,7 @@
   "Guid": "02dfcc6b-8255-49c9-993f-45bae3d3ee45",
   "Name": "Entra External ID Security",
   "Description": "Checks for Entra External ID Security.",
-  "Version": "0.1.0",
+  "Version": "0.1.1",
   "Publisher": "rbrayb",
   "License": "MIT",
   "Homepage": "https://github.com/rbrayb/maester-pack-entra-external-id",
@@ -36,8 +36,13 @@
     "GraphScopes": [
       "Application.Read.All",
       "AuditLog.Read.All",
+      "Directory.Read.All",
       "EventListener.Read.All",
-      "Policy.Read.AuthenticationMethod"
+      "IdentityProvider.Read.All",
+      "Policy.Read.AuthenticationMethod",
+      "RoleManagement.Read.Directory",
+      "GroupMember.Read.All",
+      "User.Read.All"
     ],
     "Network": [],
     "Modules": []

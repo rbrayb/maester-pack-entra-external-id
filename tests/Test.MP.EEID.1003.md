@@ -2,7 +2,7 @@ Review client secrets on application registrations linked to External ID user fl
 
 This test reports linked application registrations with one or more configured client secrets as
 **Investigate**. It includes expired secrets because it checks what is configured, not whether a secret is
-currently in use. The test does not retrieve or display secret values. MT.1281 separately checks expiration.
+currently in use. The test does not retrieve or display secret values. MP.EEID.1006 separately checks expiration.
 
 Certificates can provide more secure client authentication than shared secrets because they avoid sharing a
 password with the identity provider. Their private keys still need appropriate protection and rotation.

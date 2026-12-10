@@ -9,14 +9,14 @@
         Product      = 'entra',
         Feature      = 'external-identities',
         Area         = 'infrastructure',
-        ResourceType = 'Policy',
+        ResourceType = 'UserFlow',
         Severity     = 'Info',
         Mitre        = 'None',
         Service      = 'Graph',
         Permission   = ('Graph:Scope:EventListener.Read.All', 'Graph:Scope:Policy.Read.AuthenticationMethod'),
         TenantType   = 'External',
         Lifecycle    = 'Preview',
-        Author       = 'Copilot'
+        Author       = 'rbrayb'
     )]
     [CmdletBinding()]
     [OutputType([bool])]
