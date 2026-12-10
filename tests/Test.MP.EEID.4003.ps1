@@ -72,7 +72,9 @@ function Test-MtExternalIdentityInactiveGuestAdmin {
 		try {
 			$groupUsers = @(Invoke-MtGraphRequest -ApiVersion v1.0 `
 					-RelativeUri "groups/$groupId/transitiveMembers/microsoft.graph.user" `
-					-Select 'id,userType' -ErrorAction Stop)
+					-Select 'id,userType' `
+					-QueryParameters @{ '$count' = 'true' } `
+					-ConsistencyLevel eventual -ErrorAction Stop)
 		} catch {
 			if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
 				Add-MtTestResultDetail -SkippedBecause NotAuthorized

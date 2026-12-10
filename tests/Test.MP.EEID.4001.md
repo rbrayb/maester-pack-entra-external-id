@@ -3,9 +3,9 @@ Should not have guest invitations pending acceptance beyond the configured thres
 When a guest is invited to a tenant, their account is created immediately
 but remains in `externalUserState = PendingAcceptance` until the invited
 user actually redeems the invitation by signing in. If a guest never
-redeems their invitation, the account still exists in the directory -
-usually with no real access yet - but adds clutter and can be used later if
-the invitation link is somehow compromised before expiring.
+redeems their invitation, the account remains in `PendingAcceptance` until it
+is redeemed or the guest account is removed. The pending account adds clutter
+and may need review if access is no longer required.
 
 This test lists every guest user (`userType eq 'Guest'`) whose invitation
 has been in `PendingAcceptance` state for longer than `MaximumPendingDays` (default

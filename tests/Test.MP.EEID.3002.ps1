@@ -50,7 +50,7 @@
             "| Email address | User type | Id |`n| --- | --- | --- |`n" + ($rows -join "`n")
     }
 
-    Add-MtTestResultDetail -Description "Users whose display name is 'Unknown' typically have no first/last name set in the directory, making them hard to identify in audit logs, access reviews, and sign-in reports. Their email address is shown here since it is the only reliable way to identify them." -Result $testResultMarkdown
+    Add-MtTestResultDetail -Result $testResultMarkdown
 
     return $unknownUsers.Count -eq 0
 }

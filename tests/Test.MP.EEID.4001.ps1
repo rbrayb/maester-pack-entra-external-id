@@ -30,10 +30,19 @@
         [int] $MaximumPendingDays = 30
     )
 
-    $guests = @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'users' `
-            -Filter "userType eq 'Guest'" `
-            -Select 'id,displayName,userPrincipalName,mail,externalUserState,externalUserStateChangeDateTime' `
-            -ConsistencyLevel eventual)
+    try {
+        $guests = @(Invoke-MtGraphRequest -ApiVersion v1.0 -RelativeUri 'users' `
+                -Filter "userType eq 'Guest'" `
+                -Select 'id,displayName,userPrincipalName,mail,externalUserState,externalUserStateChangeDateTime' `
+                -ConsistencyLevel eventual -ErrorAction Stop)
+    } catch {
+        if ($_.Exception.Message -match '(?i)403|forbidden|authorization') {
+            Add-MtTestResultDetail -SkippedBecause NotAuthorized
+        } else {
+            Add-MtTestResultDetail -SkippedBecause Error -SkippedError $_
+        }
+        return $null
+    }
 
     $now = [datetime]::UtcNow
     $cutoff = $now.AddDays(-$MaximumPendingDays)
@@ -67,7 +76,7 @@
             "| Display name | Email | User ID |`n| --- | --- | --- |`n" + ($rows -join "`n")
     }
 
-    Add-MtTestResultDetail -Description "Review guest invitations that have remained in 'PendingAcceptance' for a long time, and resend or remove them if appropriate." -Result $testResultMarkdown -Investigate:($unknownPendingGuests.Count -gt 0 -and $stalePendingGuests.Count -eq 0)
+    Add-MtTestResultDetail -Result $testResultMarkdown -Investigate:($unknownPendingGuests.Count -gt 0 -and $stalePendingGuests.Count -eq 0)
 
     return $stalePendingGuests.Count -eq 0
 }
